@@ -1,31 +1,70 @@
 # bot.py
 
-import discord
-from discord.ext import commands
 import asyncio
-from dotenv import load_dotenv
+import logging
 import os
+
+import discord
+from discord import app_commands
+from discord.ext import commands
+from dotenv import load_dotenv
 
 load_dotenv()
 TOKEN = os.getenv("DISCORD_TOKEN")
 
-intents = discord.Intents.default()
-intents.guilds = True 
-intents.members = True 
+EXTENSIONS = ("add_command", "dashboard_command", "fulfill_command")
 
-bot = commands.Bot(command_prefix="!", intents=intents)
+log = logging.getLogger("bot")
+
+
+class BoTavernier(commands.Bot):
+    async def setup_hook(self):
+        # Exécuté une seule fois au démarrage (contrairement à on_ready, rappelé à chaque reconnexion)
+        for extension in EXTENSIONS:
+            await self.load_extension(extension)
+        synced = await self.tree.sync()
+        log.info("Slash commands synchronisées : %d", len(synced))
+
+
+intents = discord.Intents.default()
+intents.guilds = True
+intents.members = True
+
+bot = BoTavernier(command_prefix="!", intents=intents)
+
 
 @bot.event
 async def on_ready():
-    print(f"Bot connecté comme : {bot.user}")
-    synced = await bot.tree.sync()
-    print(f"Slash commands synchronisées : {len(synced)}")
+    log.info("Bot connecté comme : %s", bot.user)
+
+
+@bot.tree.error
+async def on_app_command_error(interaction: discord.Interaction, error: app_commands.AppCommandError):
+    """Gestion centralisée des erreurs des slash commands."""
+    if isinstance(error, app_commands.NoPrivateMessage):
+        message = "❌ Cette commande n'est utilisable que sur un serveur."
+    else:
+        command = interaction.command.name if interaction.command else "?"
+        log.error("Erreur dans /%s", command, exc_info=error)
+        cause = getattr(error, "original", error)
+        message = f"❌ Erreur : {cause}"
+
+    try:
+        if interaction.response.is_done():
+            await interaction.followup.send(message, ephemeral=True)
+        else:
+            await interaction.response.send_message(message, ephemeral=True)
+    except discord.HTTPException:
+        log.warning("Impossible d'envoyer le message d'erreur à l'utilisateur")
+
 
 async def main():
+    discord.utils.setup_logging()
+    if not TOKEN:
+        raise SystemExit("DISCORD_TOKEN est absent du fichier .env")
     async with bot:
-        await bot.load_extension("add_command")
-        await bot.load_extension("dashboard_command")
-        await bot.load_extension("fulfill_command")
         await bot.start(TOKEN)
 
-asyncio.run(main())
+
+if __name__ == "__main__":
+    asyncio.run(main())

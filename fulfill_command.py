@@ -1,38 +1,56 @@
+# fulfill_command.py
+
+from datetime import datetime
+
 import discord
 from discord import app_commands
 from discord.ext import commands
 
-import json
-import os
-from datetime import datetime
+from messages import pick
+from utils import ICONS, load_ledger, save_ledger
+
+QUICK_AMOUNTS = 5        # Quantités proposées directement dans le menu (×1 à ×5)
+MAX_FULFILL_AMOUNT = 99  # Quantité maximale acquittable en une fois
+OTHER_VALUE = "other"    # Valeur de l'option "Autre…" du menu
+
 
 # ============================================================
-# Constants
+# MODAL : Quantité libre ("Autre…")
 # ============================================================
 
-LEDGER_FILE = "ledger.json"
+class AmountModal(discord.ui.Modal, title="Quantité à acquitter"):
+    """Saisie libre de la quantité, ramenée à la dette de la personne si elle la dépasse."""
 
-ICONS = {
-    "Tournée": "🍺",
-    "Viennoiserie": "🥐",
-    "Kebab": "🌯",
-    "Café": "☕",
-}
+    def __init__(self, fulfill_view):
+        super().__init__()
+        self.fulfill_view = fulfill_view
+        max_amount = fulfill_view.max_amount()
+        current = fulfill_view.amount
 
-# ============================================================
-# JSON Helpers
-# ============================================================
+        self.text_input = discord.ui.TextInput(
+            placeholder=f"Maximum : {max_amount}",
+            # Pré-rempli avec la quantité déjà saisie, pour pouvoir la modifier
+            default=str(current) if current and current > QUICK_AMOUNTS else None,
+            min_length=1,
+            max_length=len(str(max_amount)),
+        )
+        self.add_item(discord.ui.Label(text=f"Quantité (1 à {max_amount})", component=self.text_input))
 
-def load_ledger():
-    if not os.path.exists(LEDGER_FILE):
-        return {}
-    with open(LEDGER_FILE, "r") as f:
-        return json.load(f)
+    async def on_submit(self, interaction: discord.Interaction):
+        view = self.fulfill_view
+        max_amount = view.max_amount()
 
+        text = self.text_input.value.strip()
+        if not (text.isascii() and text.isdigit()) or int(text) < 1:
+            return await interaction.response.send_message(
+                f"⚠️ Entre un nombre entier entre 1 et {max_amount}.", ephemeral=True
+            )
 
-def save_ledger(data):
-    with open(LEDGER_FILE, "w") as f:
-        json.dump(data, f, indent=4)
+        # Une valeur trop grande est ramenée au maximum
+        view.amount = min(int(text), max_amount)
+        view.build_components()
+        await interaction.response.edit_message(view=view)
+
 
 # ============================================================
 # MODAL : Commentaire
@@ -54,78 +72,68 @@ class FulfillModal(discord.ui.Modal, title="Ajouter un commentaire"):
         self.amount = amount
 
     async def on_submit(self, interaction: discord.Interaction):
+        # Le grand livre est relu ici : il a pu changer depuis l'ouverture de la commande
         ledger = load_ledger()
 
         uid = str(self.user_id)
         remaining = self.amount
 
-        # Décrémentation des dettes existantes
+        # Décrémentation des dettes existantes (les plus anciennes d'abord)
         for entry in ledger.get(uid, []):
+            if remaining <= 0:
+                break
             if entry["item"] != self.item:
                 continue
 
-            if remaining <= 0:
-                break
+            taken = min(entry["amount"], remaining)
+            entry["amount"] -= taken
+            remaining -= taken
 
-            if entry["amount"] <= remaining:
-                remaining -= entry["amount"]
-                entry["amount"] = 0
-            else:
-                entry["amount"] -= remaining
-                remaining = 0
+        removed = self.amount - remaining
 
-        # Suppression des entrées soldées
-        ledger[uid] = [e for e in ledger.get(uid, []) if e["amount"] > 0]
-        
-        # Si l'utilisateur n'a plus aucune dette, supprimer sa clé du ledger
+        if removed == 0:
+            return await interaction.response.edit_message(
+                content=f"⚠️ Plus aucune dette **{self.item}** pour <@{self.user_id}> : "
+                        "elle a déjà été acquittée entre-temps. Rien n'a été modifié.",
+                embed=None,
+                view=None,
+            )
+
+        # Suppression des entrées soldées, puis de l'utilisateur s'il n'a plus aucune dette
+        ledger[uid] = [e for e in ledger[uid] if e["amount"] > 0]
         if not ledger[uid]:
             del ledger[uid]
-        
+
         save_ledger(ledger)
 
         # Créer un embed pour l'acquittement
         embed = discord.Embed(
             title="✅ Tournée Acquittée !",
-            description=f"Cette tournée a été payée et retirée du grand livre",
+            description=pick(
+                "fulfilled",
+                victim=f"<@{self.user_id}>",
+                payer=f"<@{interaction.user.id}>",
+                item=f"{ICONS.get(self.item, '❓')} **{self.item} ×{removed}**",
+            ),
             color=discord.Color.green(),
         )
-        
-        embed.add_field(
-            name="🙋 Victime",
-            value=f"<@{self.user_id}>",
-            inline=True
-        )
-        
-        embed.add_field(
-            name=f"{ICONS[self.item]} Item",
-            value=f"{self.item} ×{self.amount}",
-            inline=True
-        )
-        
-        embed.add_field(
-            name="✅ Acquitté par",
-            value=f"<@{interaction.user.id}>",
-            inline=True
-        )
-        
+        embed.add_field(name="🙋 Victime", value=f"<@{self.user_id}>", inline=True)
+        embed.add_field(name=f"{ICONS.get(self.item, '❓')} Item", value=f"{self.item} ×{removed}", inline=True)
+        embed.add_field(name="✅ Acquitté par", value=f"<@{interaction.user.id}>", inline=True)
+
         if self.comment.value:
-            embed.add_field(
-                name="💬 Commentaire",
-                value=self.comment.value,
-                inline=False
-            )
-        
+            embed.add_field(name="💬 Commentaire", value=self.comment.value, inline=False)
+
         embed.set_footer(text=f"Payé le {datetime.now().strftime('%d/%m/%Y à %H:%M')}")
-        
+
+        # Fermer le message éphémère
+        confirmation = "✅ Acquittement enregistré et publié !"
+        if removed < self.amount:
+            confirmation += f"\n⚠️ Seulement ×{removed} restai(en)t à acquitter (au lieu de ×{self.amount})."
+        await interaction.response.edit_message(content=confirmation, embed=None, view=None)
+
         # Envoyer un message public dans le canal
         await interaction.channel.send(embed=embed)
-        
-        # Fermer le message éphémère
-        await interaction.response.edit_message(
-            content="✅ Acquittement enregistré et publié !",
-            embed=None,
-            view=None,
-        )
 
 # ============================================================
 # VIEW : Sélection item + quantité
@@ -140,122 +148,80 @@ class FulfillView(discord.ui.View):
         self.items_due = items_due
         self.item = None
         self.amount = None
+        self.item_select = None
+        self.amount_select = None
+
+        self.build_components()
+
+    def max_amount(self):
+        """Quantité maximale acquittable pour l'item choisi (dette restante, plafonnée à 99)."""
+        return min(self.items_due.get(self.item, 0), MAX_FULFILL_AMOUNT)
+
+    def build_components(self):
+        """(Re)crée les deux menus en conservant les valeurs déjà choisies."""
+        if self.item_select:
+            self.remove_item(self.item_select)
+        if self.amount_select:
+            self.remove_item(self.amount_select)
 
         # -------- SELECT ITEM --------
-        item_options = [
-            discord.SelectOption(
-                label=f"{item} (×{total} restant)",
-                emoji=ICONS.get(item, "❓"),
-                value=item,
-            )
-            for item, total in items_due.items()
-        ]
-
         self.item_select = discord.ui.Select(
             placeholder="Choisir l'item à acquitter",
-            options=item_options,
+            options=[
+                discord.SelectOption(
+                    label=f"{item} (×{total} restant)",
+                    emoji=ICONS.get(item, "❓"),
+                    value=item,
+                    default=(item == self.item),
+                )
+                for item, total in self.items_due.items()
+            ],
             row=0,
         )
         self.item_select.callback = self.on_item_select
         self.add_item(self.item_select)
 
-        # -------- SELECT AMOUNT (désactivé au départ) --------
+        # -------- SELECT AMOUNT (désactivé tant qu'aucun item n'est choisi) --------
+        # ×1 à ×5 (sans dépasser la dette), plus "Autre…" si la dette dépasse 5
+        max_amount = self.max_amount() if self.item else QUICK_AMOUNTS
+        options = [
+            discord.SelectOption(label=f"×{i}", value=str(i), default=(i == self.amount))
+            for i in range(1, min(max_amount, QUICK_AMOUNTS) + 1)
+        ]
+        if max_amount > QUICK_AMOUNTS:
+            # "Autre…" n'est jamais marqué comme sélectionné : sinon Discord n'envoie rien
+            # quand on le rechoisit, et on ne pourrait plus modifier la quantité saisie.
+            options.append(discord.SelectOption(
+                label="Autre…",
+                description=f"Saisir une quantité jusqu'à {max_amount}",
+                emoji="✏️",
+                value=OTHER_VALUE,
+            ))
+
+        # Quantité saisie via "Autre…" : affichée dans le texte du menu
+        custom = self.amount is not None and self.amount > QUICK_AMOUNTS
         self.amount_select = discord.ui.Select(
-            placeholder="Choisir la quantité",
-            options=[
-                discord.SelectOption(label=f"×{i}", value=str(i))
-                for i in range(1, 6)
-            ],
+            placeholder=f"✏️ Autre : ×{self.amount}" if custom else "Choisir la quantité",
+            options=options,
             row=1,
-            disabled=True,  # Désactivé jusqu'à ce qu'un item soit sélectionné
+            disabled=self.item is None,
         )
         self.amount_select.callback = self.on_amount_select
         self.add_item(self.amount_select)
 
     async def on_item_select(self, interaction: discord.Interaction):
         self.item = self.item_select.values[0]
-        
-        # Mettre à jour les options de quantité en fonction de l'item sélectionné
-        max_amount = self.items_due[self.item]
-        
-        # Créer un nouveau select avec les bonnes options
-        self.remove_item(self.amount_select)
-        
-        self.amount_select = discord.ui.Select(
-            placeholder="Choisir la quantité",
-            options=[
-                discord.SelectOption(label=f"×{i}", value=str(i))
-                for i in range(1, min(max_amount + 1, 6))
-            ],
-            row=1,
-            disabled=False,  # Activer le select de quantité
-        )
-        self.amount_select.callback = self.on_amount_select
-        self.add_item(self.amount_select)
-        
-        # Réinitialiser la sélection de quantité
-        self.amount = None
-        
-        # Recréer le select d'item avec la valeur par défaut
-        self.remove_item(self.item_select)
-        
-        item_options = [
-            discord.SelectOption(
-                label=f"{item} (×{total} restant)",
-                emoji=ICONS.get(item, "❓"),
-                value=item,
-                default=(item == self.item),
-            )
-            for item, total in self.items_due.items()
-        ]
-        
-        self.item_select = discord.ui.Select(
-            placeholder="Choisir l'item à acquitter",
-            options=item_options,
-            row=0,
-        )
-        self.item_select.callback = self.on_item_select
-        self.add_item(self.item_select)
-        
+        self.amount = None  # La quantité possible dépend de l'item
+        self.build_components()
         await interaction.response.edit_message(view=self)
 
     async def on_amount_select(self, interaction: discord.Interaction):
-        self.amount = int(self.amount_select.values[0])
-        
-        # Recréer les selects avec les valeurs par défaut
-        self.remove_item(self.item_select)
-        self.remove_item(self.amount_select)
-        
-        item_options = [
-            discord.SelectOption(
-                label=f"{item} (×{total} restant)",
-                emoji=ICONS.get(item, "❓"),
-                value=item,
-                default=(item == self.item),
-            )
-            for item, total in self.items_due.items()
-        ]
-        
-        self.item_select = discord.ui.Select(
-            placeholder="Choisir l'item à acquitter",
-            options=item_options,
-            row=0,
-        )
-        self.item_select.callback = self.on_item_select
-        self.add_item(self.item_select)
-        
-        max_amount = self.items_due[self.item]
-        self.amount_select = discord.ui.Select(
-            placeholder="Choisir la quantité",
-            options=[
-                discord.SelectOption(label=f"×{i}", value=str(i), default=(i == self.amount))
-                for i in range(1, min(max_amount + 1, 6))
-            ],
-            row=1,
-        )
-        self.amount_select.callback = self.on_amount_select
-        self.add_item(self.amount_select)
-        
+        value = self.amount_select.values[0]
+        if value == OTHER_VALUE:
+            return await interaction.response.send_modal(AmountModal(self))
+
+        self.amount = int(value)
+        self.build_components()
         await interaction.response.edit_message(view=self)
 
     @discord.ui.button(
@@ -293,23 +259,19 @@ class FulfillCommand(commands.Cog):
         description="Acquitter une ou plusieurs tournées",
     )
     @app_commands.describe(
-        user="La personne qui acquitte la tournée",
+        user="La personne dont on acquitte la tournée",
     )
+    @app_commands.guild_only()
     async def fulfill(
         self,
         interaction: discord.Interaction,
         user: discord.User,
     ):
-        # SUPPRIMÉ : la vérification qui empêchait d'acquitter pour les autres
-        
-        # Obligatoire avant followup
-        await interaction.response.defer(ephemeral=True)
-
         ledger = load_ledger()
         uid = str(user.id)
 
-        if uid not in ledger or not ledger[uid]:
-            return await interaction.followup.send(
+        if not ledger.get(uid):
+            return await interaction.response.send_message(
                 f"🎉 {user.mention} n'a aucune tournée à acquitter.",
                 ephemeral=True,
             )
@@ -325,7 +287,7 @@ class FulfillCommand(commands.Cog):
             color=discord.Color.green(),
         )
 
-        await interaction.followup.send(
+        await interaction.response.send_message(
             embed=embed,
             view=FulfillView(user, items_due),
             ephemeral=True,

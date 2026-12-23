@@ -1,1 +1,90 @@
-{}
+{
+    "1448612363019485268": [
+        {
+            "item": "Caf\u00e9",
+            "amount": 20,
+            "reason": null,
+            "added_by": 478701860358717450
+        },
+        {
+            "item": "Tourn\u00e9e",
+            "amount": 4,
+            "reason": null,
+            "added_by": 478701860358717450
+        },
+        {
+            "item": "Tourn\u00e9e",
+            "amount": 1,
+            "reason": null,
+            "added_by": 478701860358717450
+        },
+        {
+            "item": "Tourn\u00e9e",
+            "amount": 5,
+            "reason": null,
+            "added_by": 478701860358717450
+        },
+        {
+            "item": "Kebab",
+            "amount": 1,
+            "reason": null,
+            "added_by": 478701860358717450,
+            "votes_for": [
+                478701860358717450
+            ]
+        },
+        {
+            "item": "Kebab",
+            "amount": 5,
+            "reason": null,
+            "added_by": 478701860358717450,
+            "votes_for": [
+                478701860358717450
+            ],
+            "votes_against": []
+        }
+    ],
+    "478701860358717450": [
+        {
+            "item": "Tourn\u00e9e",
+            "amount": 1,
+            "reason": null,
+            "added_by": 478701860358717450
+        },
+        {
+            "item": "Tourn\u00e9e",
+            "amount": 5,
+            "reason": null,
+            "added_by": 478701860358717450
+        }
+    ],
+    "458276816071950337": [
+        {
+            "item": "Tourn\u00e9e",
+            "amount": 1,
+            "reason": null,
+            "added_by": 478701860358717450,
+            "votes_for": [
+                478701860358717450
+            ]
+        },
+        {
+            "item": "Kebab",
+            "amount": 1,
+            "reason": "/",
+            "added_by": 478701860358717450,
+            "votes_for": [
+                478701860358717450
+            ]
+        },
+        {
+            "item": "Kebab",
+            "amount": 1,
+            "reason": null,
+            "added_by": 478701860358717450,
+            "votes_for": [
+                478701860358717450
+            ]
+        }
+    ]
+}
