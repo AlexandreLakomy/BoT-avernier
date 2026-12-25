@@ -39,14 +39,14 @@ log = logging.getLogger(__name__)
 # vote 👍 / 👎 ouvert à tous décide : le perdant doit APPEAL_MULTIPLIER fois la quantité, et
 # l'appelant gagne APPEAL_CREDIT crédit(s) s'il l'emporte.
 # ------------------------------------------------------------
-REQUIRED_VOTES = 1        # Votes nécessaires en mode "threshold" (4 en production)
+REQUIRED_VOTES = 4        # Votes nécessaires en mode "threshold"
 VOTE_MODES = ("threshold", "ratio", "jury")
 JURY_SIZE = 3             # Nombre de jurés
 JURY_ACTIVITY_DAYS = 3    # Un juré doit avoir écrit un message dans ce nombre de jours
 APPEAL_MULTIPLIER = 2     # Le perdant d'un appel doit la quantité multipliée par ce nombre
 APPEAL_CREDIT = 1         # Crédits gagnés par l'appelant s'il gagne
 MAX_ADD_AMOUNT = 5        # Quantité maximale par proposition
-PROPOSAL_TIMEOUT = 60  # ⚠️ TEST : 1 min — remettre 36000 (10h) après les tests
+PROPOSAL_TIMEOUT = 36000   # Durée d'une proposition : 10 h
 TIMER_REFRESH = 60        # Fréquence de mise à jour du temps restant, en secondes
 VOTE_UP = "👍"
 VOTE_DOWN = "👎"
