@@ -2,21 +2,54 @@
 
 ## Mise à jour du 23/12/2026
 
+### 💳 Crédits : payer en avance
+
+Quelqu'un qui ne doit rien paie quand même une tournée IRL ? Il gagne du **crédit**.
+
+- **`/credit pay`** : seule la personne elle-même peut déclarer avoir payé une ou plusieurs tournées en avance.
+  - S'il lui reste des dettes, le paiement règle d'abord les **plus anciennes**.
+  - Sinon, elle gagne **+1 crédit** par tournée. Le crédit est **universel** : il vaut pour n'importe quel item.
+  - **Maximum 5 crédits.** Au-delà, la tournée payée **doit être offerte** : à un membre au choix, ou 🎲 au hasard parmi ceux qui doivent des tournées.
+- **Crédit utilisé automatiquement** : si une tournée est validée contre quelqu'un qui a du crédit, le crédit règle ses dettes les plus anciennes, et le bot l'annonce (« 💳 Crédit utilisé »).
+- **`/credit give`** : offrir ses crédits, à un membre choisi ou au hasard parmi ceux qui doivent. Le crédit règle la plus ancienne dette du receveur. S'il ne doit rien, il reçoit le crédit (dans la limite de 5).
+- **`/credit balance`** : les crédits d'un membre, ou de toute la taverne.
+- **Tous les mouvements de crédit sont dans `/history`** : paiement en avance, cadeau (au choix ou 🎲 au hasard) et crédit utilisé automatiquement, avec qui donne, qui reçoit, et ce que ça a réglé ou crédité. Un nouveau filtre « 💳 Mouvements de crédit » les isole. Le casier d'une personne inclut les crédits qu'elle a donnés ou reçus, et affiche son crédit.
+- **Crédits dans `/dashboard`** : sous chaque personne, une ligne « 💳 Crédit : 2/5 🟦🟦⬜⬜⬜ ». Quelqu'un qui ne doit rien mais a du crédit apparaît aussi, avec « 🎉 Aucune tournée à payer ».
+- Une ligne de séparation sous chaque entrée de `/history` rend la lecture plus claire.
+- `/leaderboard` gagne un classement 🎁 **Les plus généreux**.
+
+### 📜 Historique et classements
+
+- **Nouvelle commande `/history`** : l'historique de toutes les propositions, de la plus récente à la plus ancienne. Pour chacune : statut, date, cible, auteur, raison, votants, voix décisive du bot et détail des paiements (quantité, date, qui a acquitté, commentaire).
+  - 🗳️ En vote • ⏳ En cours • 🟡 Partiellement payée • ✅ Payée • ❌ Rejetée • 💨 Annulée
+  - Option `user` : affiche le **casier** d'une personne, avec ce qu'il lui reste à payer et ce qu'elle a déjà payé.
+  - Option `status` : filtre par statut.
+  - Un résumé (nombre de propositions par statut) en tête.
+- **Nouvelle commande `/leaderboard`** : le 🏆 **Hall of Shame** de la taverne. Les plus endettés, les plus condamnés, les meilleurs payeurs, les plus gros accusateurs, les votants les plus actifs, et le nombre d'égalités tranchées par le BoT'avernier.
+- Les dettes déjà présentes dans le grand livre sont importées automatiquement dans l'historique, avec la mention « Date inconnue ». Les tournées payées avant cette mise à jour n'y figurent pas.
+
 ### 🗳️ Nouveau système de vote pour `/add`
 
-- **De ×1 à ×3 : vote avec le logo de l'item.** On ne vote plus avec 👍, mais avec l'emoji de l'item proposé : ☕ pour un café, 🍻 pour une tournée, 🥐 pour une viennoiserie, 🌯 pour un kebab. La proposition est validée dès qu'elle atteint le nombre de votes requis. Retirer sa réaction retire son vote.
-- **De ×4 à ×5 : vote à la majorité 👍 / 👎.** Le résultat tombe seulement à la fin des 10 h :
+- **🎲 Le mode de vote est tiré au sort à chaque proposition**, quelle que soit la quantité (×1 à ×5) : l'un des trois modes ci-dessous.
+- **👨‍⚖️ Le jury tiré au sort.** Le bot convoque (et mentionne) 3 membres **actifs** : ceux qui ont écrit un message ces 3 derniers jours, hors accusé, accusateur et bots. **Seuls les jurés peuvent voter** 👍 / 👎 : la réaction des autres est retirée. Le verdict tombe dès que les 3 jurés ont voté ; s'ils n'ont pas tous voté au bout de 10 h, la proposition est **annulée**. S'il n'y a pas 3 membres actifs, un autre mode est tiré à la place. Le bot ne retient que la **date** du dernier message de chacun, jamais son contenu (`activity.json`).
+- **🚫 Annulation par l'auteur.** Chaque proposition a un bouton **« Annuler »**, utilisable uniquement par la personne qui l'a proposée (après confirmation). La proposition passe en « 🚫 Tournée Annulée », et `/history` l'affiche comme annulée par son auteur. Un appel en cours ne peut pas être annulé.
+- **⚔️ Le droit d'appel.** Pendant le vote, la personne visée peut cliquer sur **« Je conteste »** (après confirmation, l'enjeu est affiché). Les **rôles s'inversent** : l'accusateur devient la cible, et un nouveau vote à la majorité 👍 / 👎, ouvert à tous, dure 10 h.
+  - **Appel gagné** : l'accusateur d'origine doit la **quantité doublée**, et le contesteur gagne **1 crédit**.
+  - **Appel perdu** : le contesteur doit la **quantité doublée**.
+  - **Égalité** : le BoT'avernier tranche au hasard.
+  - La proposition d'origine est fermée avec un lien vers l'appel, et apparaît comme « ⚔️ Contestée » dans `/history`. L'appel apparaît dans `/history`, `/dashboard`, `/dashboardpending`, et le crédit gagné dans les mouvements de crédit.
+- **Vote avec le logo de l'item.** On ne vote plus avec 👍, mais avec l'emoji de l'item proposé : ☕ pour un café, 🍻 pour une tournée, 🥐 pour une viennoiserie, 🌯 pour un kebab. La proposition est validée dès qu'elle atteint le nombre de votes requis. Retirer sa réaction retire son vote.
+- **Vote à la majorité 👍 / 👎.** Le résultat tombe seulement à la fin des 10 h :
   - plus de 👍 que de 👎 : la tournée est **validée** ;
   - plus de 👎 que de 👍 : la tournée est **rejetée** ;
   - **égalité** (y compris 0 – 0) : le BoT'avernier tranche lui-même au hasard… avec un message épique. Sa voix apparaît sur une ligne à part, « ⚖️ Voix décisive », dans le verdict et dans `/dashboard`.
 - **Le verdict est annoncé** dans un embed, en réponse au message de la proposition, avec le score. La victime est mentionnée pour que personne ne le rate. L'embed est vert (validée), rouge (rejetée) ou doré (égalité).
-- **Le nom des votants est affiché** : « 👍 Pour » et « 👎 Contre » pour les votes à la majorité, « 🗳️ Votants » pour les propositions de ×1 à ×3.
+- **Le nom des votants est affiché** : « 👍 Pour » et « 👎 Contre » pour les votes à la majorité, « 🗳️ Votants » pour les votes avec le logo.
 - **`/dashboard` affiche les votants de chaque tournée** (« Votants », ou « Pour 👍 » / « Contre 👎 » pour les votes à la majorité). Les tournées validées avant cette mise à jour n'ont pas de votants enregistrés : la ligne n'apparaît simplement pas.
 - **Mention d'un rôle à chaque nouvelle proposition** (optionnelle) : le bot prévient automatiquement les membres d'un rôle choisi.
 - **Le BoT'avernier a de la personnalité** 🎭 : à chaque action (nouvelle proposition, validation, annulation, verdict, égalité, vote sans aucun participant, acquittement), il pioche une réplique au hasard parmi plusieurs. Les répliques sont regroupées dans `messages.py`, facile à enrichir.
 - On ne vote que pour un camp : choisir 👎 après 👍 retire automatiquement le 👍.
 - Le logo de la Tournée devient 🍻 partout.
-- Le menu de quantité de `/add` indique quelles quantités passent en vote à la majorité.
 - `/dashboardpending` affiche le type de vote de chaque proposition et le score en cours.
 
 ### 🐛 Bugs corrigés

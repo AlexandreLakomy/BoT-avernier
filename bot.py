@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 load_dotenv()
 TOKEN = os.getenv("DISCORD_TOKEN")
 
-EXTENSIONS = ("add_command", "dashboard_command", "fulfill_command")
+EXTENSIONS = ("add_command", "dashboard_command", "fulfill_command", "history_command", "credit_command")
 
 log = logging.getLogger("bot")
 

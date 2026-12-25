@@ -1,0 +1,108 @@
+{
+    "balances": {
+        "478701860358717450": 0
+    },
+    "gifted": {
+        "478701860358717450": 2
+    },
+    "paid_ahead": {
+        "478701860358717450": 5
+    },
+    "log": [
+        {
+            "id": "credit-ab757969b1",
+            "kind": "paid_ahead",
+            "from": 478701860358717450,
+            "to": 478701860358717450,
+            "at": "2026-12-25T09:28:00.142137",
+            "acquitted": {
+                "Tourn\u00e9e": 1
+            },
+            "credited": 0
+        },
+        {
+            "id": "credit-c8cfd49f34",
+            "kind": "paid_ahead",
+            "from": 478701860358717450,
+            "to": 478701860358717450,
+            "at": "2026-12-25T09:28:26.258342",
+            "acquitted": {
+                "Tourn\u00e9e": 1
+            },
+            "credited": 0
+        },
+        {
+            "id": "credit-0f7820dc30",
+            "kind": "paid_ahead",
+            "from": 478701860358717450,
+            "to": 478701860358717450,
+            "at": "2026-12-25T09:28:38.764978",
+            "acquitted": {
+                "Tourn\u00e9e": 4
+            },
+            "credited": 1
+        },
+        {
+            "id": "credit-0a37d5a138",
+            "kind": "paid_ahead",
+            "from": 478701860358717450,
+            "to": 478701860358717450,
+            "at": "2026-12-25T09:28:59.362198",
+            "acquitted": {},
+            "credited": 1
+        },
+        {
+            "id": "credit-ba40ebdd58",
+            "kind": "paid_ahead",
+            "from": 478701860358717450,
+            "to": 478701860358717450,
+            "at": "2026-12-25T09:29:05.072963",
+            "acquitted": {},
+            "credited": 3
+        },
+        {
+            "id": "credit-e8ea5d4a6a",
+            "kind": "random_gift",
+            "from": 478701860358717450,
+            "to": 458276816071950337,
+            "at": "2026-12-25T09:29:25.897014",
+            "acquitted": {
+                "Tourn\u00e9e": 1
+            },
+            "credited": 0
+        },
+        {
+            "id": "credit-bdf2262b4e",
+            "kind": "random_gift",
+            "from": 478701860358717450,
+            "to": 458276816071950337,
+            "at": "2026-12-25T09:29:51.896483",
+            "acquitted": {
+                "Kebab": 1
+            },
+            "credited": 0
+        },
+        {
+            "id": "credit-4bd7c47607",
+            "kind": "used",
+            "from": 478701860358717450,
+            "to": 478701860358717450,
+            "at": "2026-12-25T09:30:40.689548",
+            "acquitted": {
+                "Tourn\u00e9e": 1
+            },
+            "credited": 0
+        },
+        {
+            "id": "credit-7a567e8ab6",
+            "kind": "used",
+            "from": 478701860358717450,
+            "to": 478701860358717450,
+            "at": "2026-12-25T09:32:00.682637",
+            "acquitted": {
+                "Tourn\u00e9e": 4
+            },
+            "credited": 0
+        }
+    ]
+}

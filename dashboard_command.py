@@ -6,6 +6,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from credits import MAX_CREDITS, all_balances, credit_bar
 from utils import ICONS, EmbedPaginator, load_ledger, send_paginated
 
 
@@ -14,6 +15,10 @@ def now_str():
 
 
 MAX_VOTER_NAMES = 5  # Au-delà, on affiche "+N" pour garder les colonnes lisibles
+
+
+def credit_line(n):
+    return f"💳 Crédit : **{n}/{MAX_CREDITS}** {credit_bar(n)}"
 
 
 def member_name(guild, user_id):
@@ -38,6 +43,10 @@ def entry_field(guild, entry):
         f"**Raison :** {'*' + reason + '*' if reason else 'Aucune'}\n"
         f"**Ajouté par :** {member_name(guild, entry['added_by'])}\n"
     )
+    if entry.get("appeal"):  # Dette issue d'un appel
+        appeal = entry["appeal"]
+        result = "gagné" if appeal["won"] else "perdu"
+        value += f"**⚔️ Appel {result} par :** {member_name(guild, appeal['appellant'])}\n"
 
     # Votants : absents des entrées validées avant l'enregistrement des votes
     if "votes_against" in entry:  # Vote à la majorité
@@ -64,13 +73,14 @@ class Dashboard(commands.Cog):
     @app_commands.guild_only()
     async def dashboard(self, interaction: discord.Interaction, user: discord.User | None = None):
         ledger = load_ledger()
+        credits = all_balances()
 
-        if not ledger:
+        if not ledger and not credits:
             return await interaction.response.send_message("📭 Le grand livre est vide.", ephemeral=True)
 
-        if user and str(user.id) not in ledger:
+        if user and str(user.id) not in ledger and not credits.get(user.id):
             return await interaction.response.send_message(
-                f"❌ Aucun enregistrement trouvé pour {user.mention}.", ephemeral=True
+                f"🎉 {user.mention} n'a aucune tournée à payer, et pas de crédit.", ephemeral=True
             )
 
         await interaction.response.defer()
@@ -80,8 +90,12 @@ class Dashboard(commands.Cog):
         # 1️⃣ MODE INDIVIDUEL
         # =====================================================
         if user:
-            pager = EmbedPaginator(f"⸻ ✦ {user.display_name} ✦ ⸻", "", discord.Color.blue())
-            for entry in ledger[str(user.id)]:
+            entries = ledger.get(str(user.id), [])
+            description = "" if entries else "🎉 **Aucune tournée à payer**"
+            if credits.get(user.id):
+                description += f"\n{credit_line(credits[user.id])}"
+            pager = EmbedPaginator(f"⸻ ✦ {user.display_name} ✦ ⸻", description.strip(), discord.Color.blue())
+            for entry in entries:
                 name, value = entry_field(guild, entry)
                 pager.add_field(name, value, inline=True)
 
@@ -102,6 +116,8 @@ class Dashboard(commands.Cog):
 
         for user_id, entries in ledger.items():
             header = f"**⸻ ✦ <@{user_id}> ✦ ⸻**\n"
+            if credits.get(int(user_id)):
+                header += f"{credit_line(credits[int(user_id)])}\n"
             fields = [entry_field(guild, entry) for entry in entries]
 
             # On garde la section d'un utilisateur sur une seule page si possible
@@ -116,6 +132,13 @@ class Dashboard(commands.Cog):
                     pager.new_page()
                     pager.add_field("⠀", f"**⸻ ✦ <@{user_id}> ✦ ⸻** *(suite)*\n", inline=False)
                 pager.add_field(name, value, inline=True)
+
+        # Personnes sans dette mais avec du crédit
+        for user_id, n in credits.items():
+            if str(user_id) in ledger:
+                continue
+            value = f"**⸻ ✦ <@{user_id}> ✦ ⸻**\n🎉 Aucune tournée à payer\n{credit_line(n)}\n"
+            pager.add_field("⠀", value, inline=False)
 
         await send_paginated(interaction, pager.pages, f"Mis à jour le {now_str()}")
 

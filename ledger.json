@@ -2,27 +2,31 @@
     "1448612363019485268": [
         {
             "item": "Caf\u00e9",
-            "amount": 20,
+            "amount": 10,
             "reason": null,
-            "added_by": 478701860358717450
+            "added_by": 478701860358717450,
+            "history_id": "legacy-441431491a"
         },
         {
             "item": "Tourn\u00e9e",
             "amount": 4,
             "reason": null,
-            "added_by": 478701860358717450
+            "added_by": 478701860358717450,
+            "history_id": "legacy-2311c11ac0"
         },
         {
             "item": "Tourn\u00e9e",
             "amount": 1,
             "reason": null,
-            "added_by": 478701860358717450
+            "added_by": 478701860358717450,
+            "history_id": "legacy-84b3b44664"
         },
         {
             "item": "Tourn\u00e9e",
             "amount": 5,
             "reason": null,
-            "added_by": 478701860358717450
+            "added_by": 478701860358717450,
+            "history_id": "legacy-ec38c6995f"
         },
         {
             "item": "Kebab",
@@ -31,7 +35,8 @@
             "added_by": 478701860358717450,
             "votes_for": [
                 478701860358717450
-            ]
+            ],
+            "history_id": "legacy-b36e12ce59"
         },
         {
             "item": "Kebab",
@@ -41,7 +46,60 @@
             "votes_for": [
                 478701860358717450
             ],
-            "votes_against": []
+            "votes_against": [],
+            "history_id": "legacy-b2db5b0737"
+        },
+        {
+            "item": "Tourn\u00e9e",
+            "amount": 5,
+            "reason": null,
+            "added_by": 478701860358717450,
+            "votes_for": [],
+            "votes_against": [],
+            "tie_breaker": true,
+            "history_id": "legacy-aebd0d45dc"
+        },
+        {
+            "item": "Tourn\u00e9e",
+            "amount": 2,
+            "reason": null,
+            "added_by": 478701860358717450,
+            "votes_for": [
+                478701860358717450
+            ],
+            "history_id": "legacy-2214ac2e68"
+        },
+        {
+            "item": "Tourn\u00e9e",
+            "amount": 1,
+            "reason": null,
+            "added_by": 478701860358717450,
+            "votes_for": [
+                478701860358717450
+            ],
+            "history_id": "legacy-c89f11c745"
+        },
+        {
+            "item": "Tourn\u00e9e",
+            "amount": 1,
+            "reason": null,
+            "added_by": 478701860358717450,
+            "votes_for": [],
+            "history_id": "1585944059472511026",
+            "votes_against": [],
+            "tie_breaker": true
+        }
+    ],
+    "458276816071950337": [
+        {
+            "item": "Kebab",
+            "amount": 1,
+            "reason": null,
+            "added_by": 478701860358717450,
+            "votes_for": [
+                478701860358717450
+            ],
+            "history_id": "legacy-3a64c175b1"
         }
     ],
     "478701860358717450": [
@@ -49,42 +107,12 @@
             "item": "Tourn\u00e9e",
             "amount": 1,
             "reason": null,
-            "added_by": 478701860358717450
-        },
-        {
-            "item": "Tourn\u00e9e",
-            "amount": 5,
-            "reason": null,
-            "added_by": 478701860358717450
-        }
-    ],
-    "458276816071950337": [
-        {
-            "item": "Tourn\u00e9e",
-            "amount": 1,
-            "reason": null,
             "added_by": 478701860358717450,
             "votes_for": [
                 478701860358717450
-            ]
-        },
-        {
-            "item": "Kebab",
-            "amount": 1,
-            "reason": "/",
-            "added_by": 478701860358717450,
-            "votes_for": [
-                478701860358717450
-            ]
-        },
-        {
-            "item": "Kebab",
-            "amount": 1,
-            "reason": null,
-            "added_by": 478701860358717450,
-            "votes_for": [
-                478701860358717450
-            ]
+            ],
+            "history_id": "1585937894365990943",
+            "votes_against": []
         }
     ]
 }

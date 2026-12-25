@@ -6,6 +6,10 @@
 #   {proposer} : mention de la personne qui propose
 #   {payer}    : mention de la personne qui acquitte
 #   {item}     : l'item et la quantité, ex. « 🍻 **Tournée ×4** »
+#   {target}   : mention de la personne qui reçoit un crédit offert
+#   {appellant}  : mention de la personne qui fait appel (droit d'appel)
+#   {respondent} : mention de l'accusateur d'origine, visé par l'appel
+#   {jurors}   : mentions des jurés tirés au sort
 #
 # Pour ajouter une phrase, il suffit de l'ajouter à la liste correspondante.
 
@@ -21,7 +25,7 @@ MESSAGES = {
         "🕯️ Le tavernier essuie un verre et lève un sourcil… une nouvelle accusation vient de tomber.",
     ],
 
-    # Proposition ×1 à ×3 validée (nombre de votes atteint)
+    # Vote avec le logo : proposition validée (nombre de votes atteint)
     "threshold_validated": [
         "✅ Le peuple a parlé ! C'est gravé dans le grand livre : {victim} doit {item}.",
         "🪶 Le tavernier trempe sa plume dans l'encre… {item} pour {victim}, c'est noté !",
@@ -30,7 +34,7 @@ MESSAGES = {
         "🔨 Adjugé, validé ! {victim} doit {item} à la taverne.",
     ],
 
-    # Proposition ×1 à ×3 expirée sans assez de votes
+    # Vote avec le logo : proposition expirée sans assez de votes
     "threshold_cancelled": [
         "💨 Personne n'a soutenu cette accusation… {victim} s'en tire sans une égratignure.",
         "😴 Les votants se sont endormis sur le comptoir. Proposition annulée !",
@@ -108,7 +112,101 @@ MESSAGES = {
         "🪙 Le bruit des pièces sur le comptoir… {victim} est quitte pour {item}.",
         "🎉 Honneur retrouvé ! {victim} a acquitté {item}.",
     ],
+
+    # Paiement en avance (/credit pay) — {payer}
+    "credit_added": [
+        "💳 {payer} a payé une tournée en avance ! Un vrai seigneur de la taverne.",
+        "🍻 {payer} régale sans rien devoir… le crédit est noté dans le grand livre.",
+        "🪙 {payer} pose des pièces sur le comptoir « pour plus tard ». Le tavernier approuve.",
+        "👑 {payer} paie sans qu'on lui demande rien. Quelqu'un vérifie qu'il n'a pas de fièvre ?",
+    ],
+
+    # Crédit offert à une personne choisie — {payer}, {target}
+    "credit_gift": [
+        "🎁 {payer} offre une tournée à {target} ! Quelle générosité.",
+        "💝 Un ange passe… {payer} paie pour {target}.",
+        "🤝 {payer} tend une chope à {target} : « Celle-là, c'est pour moi. »",
+    ],
+
+    # Crédit offert au hasard — {payer}, {target}
+    "credit_random": [
+        "🎲 La roue de la taverne a tourné… et c'est {target} qui profite de la générosité de {payer} !",
+        "🍀 Jour de chance pour {target} : {payer} lui offre une tournée au hasard !",
+        "🎰 Jackpot ! Le BoT'avernier a tiré au sort {target}, et {payer} régale.",
+    ],
+
+    # Crédit utilisé automatiquement sur une nouvelle dette — {victim}, {item}
+    "credit_used": [
+        "💳 {victim} avait du crédit en réserve : {item} réglé d'office !",
+        "🛡️ Le crédit de {victim} le protège : {item} déjà payé !",
+        "😎 {victim} avait anticipé le coup : {item} réglé avec son crédit.",
+    ],
 }
+
+
+MESSAGES.update({
+    # Proposition annulée par son auteur — {victim}, {proposer}, {item}
+    "proposal_withdrawn": [
+        "🏳️ {proposer} retire sa plainte contre {victim}. La paix revient dans la taverne.",
+        "🤝 {proposer} a eu pitié : {victim} échappe à {item}.",
+        "🙊 Finalement, {proposer} a préféré se taire. Proposition annulée !",
+        "📜 {proposer} déchire sa plainte devant tout le monde. {victim} respire.",
+    ],
+    # Nouvelle proposition jugée par un jury — {victim}, {proposer}, {item}, {jurors}
+    "jury_new": [
+        "👨‍⚖️ La cour est convoquée ! {jurors}, vous êtes appelés à juger {victim} pour {item}.",
+        "📯 Trois âmes ont été tirées au sort pour rendre la justice : {jurors}. Le sort de {victim} est entre vos mains !",
+        "⚖️ Silence dans la taverne ! {proposer} accuse {victim}, et le jury ({jurors}) va trancher.",
+        "🎲 Le destin a désigné {jurors} comme jurés. {victim} risque {item}…",
+    ],
+    # Jury : tournée validée — {victim}, {item}
+    "jury_validated": [
+        "👨‍⚖️ Le jury a délibéré : {victim} est reconnu **coupable** ! {item} au grand livre.",
+        "🔨 Coup de maillet ! Le jury condamne {victim} à {item}.",
+        "📜 Verdict du jury : {victim} paiera {item}. La justice de la taverne est passée.",
+    ],
+    # Jury : tournée rejetée — {victim}, {proposer}
+    "jury_rejected": [
+        "🕊️ Le jury acquitte {victim}. {proposer} repart bredouille.",
+        "👨‍⚖️ Non coupable ! Le jury a pris la défense de {victim}.",
+        "🙅 Le jury n'a pas été convaincu par {proposer}. {victim} est libre !",
+    ],
+    # Jury : tous les jurés n'ont pas voté à temps — {victim}, {jurors}
+    "jury_incomplete": [
+        "😴 Le jury s'est endormi sur le comptoir… La proposition contre {victim} est annulée.",
+        "🦗 Tous les jurés n'ont pas rendu leur vote à temps. Affaire classée !",
+        "🚪 Un juré a quitté la salle avant la fin… Procès annulé, {victim} s'en sort.",
+    ],
+    # Droit d'appel : appel lancé — {appellant}, {respondent}, {item} (enjeu, quantité doublée)
+    "appeal_new": [
+        "⚔️ {appellant} conteste ! Les rôles s'inversent : c'est maintenant {respondent} qui est sur le banc des accusés. Enjeu : {item} !",
+        "📢 Objection ! {appellant} fait appel contre {respondent}. Le perdant devra {item}.",
+        "🔥 Retournement de situation ! {appellant} accuse {respondent} de calomnie. Qui paiera {item} ?",
+        "🥊 {appellant} refuse la sentence et provoque {respondent} en duel ! Le perdant paiera {item}.",
+    ],
+    # Appel gagné — {appellant}, {respondent}, {item}
+    "appeal_won": [
+        "🏆 L'appel est **fondé** ! {appellant} est blanchi, et {respondent} paiera {item} pour sa fausse accusation.",
+        "🔄 Retour à l'envoyeur ! {respondent} voulait faire payer {appellant}… c'est lui qui doit {item} !",
+        "😈 Arroseur arrosé : {respondent} doit maintenant {item}, et {appellant} gagne un crédit.",
+    ],
+    # Appel perdu — {appellant}, {respondent}, {item}
+    "appeal_lost": [
+        "💀 L'appel est **rejeté** ! {appellant} a joué… et perdu. Il doit maintenant {item}.",
+        "🤡 Contester, c'était risqué : {appellant} écope de {item}. {respondent} avait raison !",
+        "📉 La taverne a parlé : {appellant} paiera {item}. Il aurait mieux fait de se taire.",
+    ],
+    # Appel : égalité, le bot donne raison à l'appelant — {appellant}, {respondent}, {item}
+    "appeal_tie_won": [
+        "⚖️ **Égalité !** Le BoT'avernier a pesé les deux camps… et donne raison à {appellant} ! {respondent} paiera {item}.",
+        "🎲 Le BoT'avernier lance les dés pour départager… 6 ! L'appel de {appellant} passe, {respondent} doit {item}.",
+    ],
+    # Appel : égalité, le bot donne tort à l'appelant — {appellant}, {respondent}, {item}
+    "appeal_tie_lost": [
+        "⚖️ **Égalité !** Le BoT'avernier a tranché : l'appel de {appellant} est rejeté. Il doit {item}.",
+        "🎲 Le BoT'avernier lance les dés pour départager… 1 ! Pas de chance {appellant}, c'est {item} pour toi.",
+    ],
+})
 
 
 def pick(action, **values):

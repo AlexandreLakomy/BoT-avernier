@@ -6,6 +6,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from history import record_payments
 from messages import pick
 from utils import ICONS, load_ledger, save_ledger
 
@@ -77,6 +78,7 @@ class FulfillModal(discord.ui.Modal, title="Ajouter un commentaire"):
 
         uid = str(self.user_id)
         remaining = self.amount
+        payments = []  # (history_id, quantité) pour l'historique
 
         # Décrémentation des dettes existantes (les plus anciennes d'abord)
         for entry in ledger.get(uid, []):
@@ -88,6 +90,8 @@ class FulfillModal(discord.ui.Modal, title="Ajouter un commentaire"):
             taken = min(entry["amount"], remaining)
             entry["amount"] -= taken
             remaining -= taken
+            if taken and entry.get("history_id"):
+                payments.append((entry["history_id"], taken))
 
         removed = self.amount - remaining
 
@@ -105,6 +109,7 @@ class FulfillModal(discord.ui.Modal, title="Ajouter un commentaire"):
             del ledger[uid]
 
         save_ledger(ledger)
+        record_payments(payments, interaction.user.id, self.comment.value)
 
         # Créer un embed pour l'acquittement
         embed = discord.Embed(

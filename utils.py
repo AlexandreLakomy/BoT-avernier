@@ -4,11 +4,14 @@
 import json
 import math
 import os
+from datetime import datetime
 
 import discord
 
 LEDGER_FILE = "ledger.json"
 PENDING_FILE = "pending.json"
+HISTORY_FILE = "history.json"
+CREDITS_FILE = "credits.json"
 
 MAX_FIELDS_PER_PAGE = 24  # Discord limite à 25 fields par embed, on garde une marge
 PAGE_CHAR_LIMIT = 5500    # Discord limite à 6000 caractères par embed, on garde une marge
@@ -52,6 +55,29 @@ def save_pending(data):
     _save_json(PENDING_FILE, data)
 
 
+def load_history():
+    return _load_json(HISTORY_FILE)
+
+
+def save_history(data):
+    _save_json(HISTORY_FILE, data)
+
+
+def load_credits():
+    return _load_json(CREDITS_FILE)
+
+
+def save_credits(data):
+    _save_json(CREDITS_FILE, data)
+
+
+def item_totals_text(counter):
+    """Counter {item: quantité} -> "🍻 Tournée ×2 • ☕ Café ×1"."""
+    return " • ".join(
+        f"{ICONS.get(item, '❓')} {item} ×{qty}" for item, qty in sorted(counter.items()) if qty > 0
+    )
+
+
 # ============================================================
 # 🔵 FORMATAGE
 # ============================================================
@@ -62,16 +88,33 @@ def format_duration(seconds):
     return f"{hours}h\u00A0{minutes}min" if hours > 0 else f"{minutes}min"
 
 
+def format_date(iso):
+    """Formate une date ISO en "25/12/2026 à 08:41" (ou "date inconnue")."""
+    if not iso:
+        return "date inconnue"
+    return datetime.fromisoformat(iso).strftime("%d/%m/%Y à %H:%M")
+
+
+def mention_list(user_ids, limit=5):
+    """Mentions (affichées avec le pseudo, sans notification), limitées à `limit` puis "+N"."""
+    if not user_ids:
+        return "Personne"
+    shown = ", ".join(f"<@{uid}>" for uid in user_ids[:limit])
+    extra = len(user_ids) - limit
+    return shown + (f" +{extra}" if extra > 0 else "")
+
+
 # ============================================================
 # 🔵 PAGINATION
 # ============================================================
 class EmbedPaginator:
     """Construit une liste d'embeds en respectant les limites de Discord."""
 
-    def __init__(self, title, description, color):
+    def __init__(self, title, description, color, max_fields=MAX_FIELDS_PER_PAGE):
         self.title = title
         self.description = description
         self.color = color
+        self.max_fields = min(max_fields, MAX_FIELDS_PER_PAGE)
         self.pages = []
         self._start_page()
 
@@ -83,7 +126,7 @@ class EmbedPaginator:
     def has_room(self, fields, chars):
         """Indique si la page courante peut accueillir `fields` fields totalisant `chars` caractères."""
         return (
-            len(self.current.fields) + fields <= MAX_FIELDS_PER_PAGE
+            len(self.current.fields) + fields <= self.max_fields
             and self.size + chars <= PAGE_CHAR_LIMIT
         )
 
